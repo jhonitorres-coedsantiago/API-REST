@@ -2,18 +2,43 @@ const express = require('express');
 const app = express();
 const PORT = 3000;
 
-// MIDDLEWARE: Crucial para que el servidor pueda leer el body en formato JSON
+// MIDDLEWARE
 app.use(express.json());
 
-// Base de datos en memoria (Datos quemados)
+// Base de datos en memoria con la estructura exacta de image_17c01d.png
 let estudiantes = [
-    { id: 1, nombre: "Ana García", edad: 21, carrera: "Desarrollo de Software" },
-    { id: 2, nombre: "Luis Martínez", edad: 23, carrera: "Diseño UI/UX" },
-    { id: 3, nombre: "Sofía Rodríguez", edad: 20, carrera: "Marketing Digital" }
+    {
+        id: 1,
+        firstName: "Juan",
+        lastName: "Pérez",
+        age: 20,
+        email: "juan.perez@email.com",
+        phone: "+503 7000 0000",
+        address: {
+            country: "El Salvador",
+            city: "San Salvador"
+        },
+        isActive: true,
+        courses: ["Matemáticas", "Programación", "Base de Datos"]
+    },
+    {
+        id: 2,
+        firstName: "Ana",
+        lastName: "García",
+        age: 22,
+        email: "ana.garcia@email.com",
+        phone: "+503 7111 1111",
+        address: {
+            country: "El Salvador",
+            city: "Santa Ana"
+        },
+        isActive: true,
+        courses: ["Diseño UI/UX", "Programación"]
+    }
 ];
 
 // Contador para ID autoincremental
-let proximoId = 4;
+let proximoId = 3;
 
 // ==========================================
 // 1. GET /api/estudiantes (Obtener todos)
@@ -45,21 +70,29 @@ app.get('/api/estudiantes/:id', (req, res) => {
 // 3. POST /api/estudiantes (Crear estudiante)
 // ==========================================
 app.post('/api/estudiantes', (req, res) => {
-    const { nombre, edad, carrera } = req.body;
+    const { firstName, lastName, age, email, phone, address, isActive, courses } = req.body;
 
-    // Validación de campos obligatorios
-    if (!nombre || !edad || !carrera) {
+    // Validación de campos obligatorios principales y anidados
+    if (!firstName || !lastName || !age || !email || !phone || !address || !address.country || !address.city || isActive === undefined || !courses) {
         return res.status(400).json({
-            error: "Todos los campos (nombre, edad, carrera) son obligatorios."
+            error: "Todos los campos del modelo (firstName, lastName, age, email, phone, address con country/city, isActive, courses) son obligatorios."
         });
     }
 
-    // Creación del nuevo estudiante con ID autoincremental
+    // Creación siguiendo la estructura de image_17c01d.png
     const nuevoEstudiante = {
         id: proximoId++,
-        nombre,
-        edad: parseInt(edad),
-        carrera
+        firstName,
+        lastName,
+        age: parseInt(age),
+        email,
+        phone,
+        address: {
+            country: address.country,
+            city: address.city
+        },
+        isActive: Boolean(isActive),
+        courses: Array.isArray(courses) ? courses : [courses]
     };
 
     estudiantes.push(nuevoEstudiante);
@@ -71,7 +104,7 @@ app.post('/api/estudiantes', (req, res) => {
 // ==========================================
 app.put('/api/estudiantes/:id', (req, res) => {
     const idBuscar = parseInt(req.params.id);
-    const { nombre, edad, carrera } = req.body;
+    const { firstName, lastName, age, email, phone, address, isActive, courses } = req.body;
 
     const index = estudiantes.findIndex(e => e.id === idBuscar);
 
@@ -81,19 +114,27 @@ app.put('/api/estudiantes/:id', (req, res) => {
         });
     }
 
-    // Validación de campos obligatorios para la actualización
-    if (!nombre || !edad || !carrera) {
+    // Validación completa para la actualización
+    if (!firstName || !lastName || !age || !email || !phone || !address || !address.country || !address.city || isActive === undefined || !courses) {
         return res.status(400).json({
-            error: "Todos los campos (nombre, edad, carrera) son requeridos para actualizar."
+            error: "Todos los campos son requeridos para actualizar el registro."
         });
     }
 
-    // Actualización del registro manteniendo el ID original
+    // Actualización manteniendo el ID original
     estudiantes[index] = {
         id: idBuscar,
-        nombre,
-        edad: parseInt(edad),
-        carrera
+        firstName,
+        lastName,
+        age: parseInt(age),
+        email,
+        phone,
+        address: {
+            country: address.country,
+            city: address.city
+        },
+        isActive: Boolean(isActive),
+        courses: Array.isArray(courses) ? courses : [courses]
     };
 
     res.status(200).json({
@@ -115,10 +156,7 @@ app.delete('/api/estudiantes/:id', (req, res) => {
         });
     }
 
-    // Guardamos una copia del estudiante antes de eliminarlo para retornarlo en la respuesta
     const estudianteEliminado = estudiantes[index];
-    
-    // Eliminamos del array usando splice
     estudiantes.splice(index, 1);
 
     res.status(200).json({
